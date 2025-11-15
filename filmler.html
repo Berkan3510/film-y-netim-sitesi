@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Film Yönetim Sistemi</title>
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+    body {
+        font-family: 'Roboto', sans-serif;
+        background: linear-gradient(120deg, #1000a5 0%, #002383 100%);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+    }
+
+    .container {
+        background: #00bd39;
+        margin-top: 40px;
+        padding: 30px;
+        border-radius: 20px;
+        width: 700px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        transition: transform 0.3s;
+    }
+
+    .container:hover {
+        transform: scale(1.02);
+    }
+
+    h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 25px;
+        letter-spacing: 1px;
+    }
+
+    h3 {
+        color: #444;
+        margin-bottom: 10px;
+    }
+
+    input, select {
+        padding: 12px;
+        margin: 8px 5px 15px 0;
+        width: calc(50% - 15px);
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        transition: 0.3s;
+    }
+
+    input:focus, select:focus {
+        border-color: #48008b;
+        outline: none;
+    }
+
+    button {
+        padding: 12px 20px;
+        background-color: #66a6ff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.3s;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background-color: #89f7fe;
+    }
+
+    .movie-list {
+        margin-top: 20px;
+    }
+
+    .movie {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background: #f1f1f1;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        transition: transform 0.2s, background 0.3s;
+    }
+
+    .movie:hover {
+        background: #e0e0e0;
+        transform: scale(1.01);
+    }
+
+    .movie span {
+        font-weight: 500;
+        color: #333;
+    }
+
+    .movie button {
+        background-color: #ff5e5e;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 0.9em;
+    }
+
+    .movie button:hover {
+        background-color: #ff2e2e;
+    }
+
+    @media(max-width: 750px){
+        .container {
+            width: 90%;
+        }
+        input, select {
+            width: 100%;
+        }
+    }
+</style>
+</head>
+<body>
+    <div class="container">
+    <h1>Film Yönetim Sistemi</h1>
+
+    <h3>Yeni Film Ekle</h3>
+    <input type="text" id="title" placeholder="Film Adı">
+    <input type="text" id="director" placeholder="Yönetmen">
+    <input type="number" id="year" placeholder="Yıl">
+    <select id="genre">
+        <option value="">Tür Seçin</option>
+        <option value="Aksiyon">Aksiyon</option>
+        <option value="Komedi">Komedi</option>
+        <option value="Dram">Dram</option>
+        <option value="Korku">Korku</option>
+        <option value="Bilim Kurgu">Bilim Kurgu</option>
+    </select>
+    <button onclick="addMovie()">Ekle</button>
+
+    <h3>Film Listesi</h3>
+    <div class="movie-list" id="list"></div>
+</div>
+
+<script>
+    // ⭐ Buraya kendi API URL'ini gir
+    const apiUrl = "https://6918a3c521a963594870bbf3.mockapi.io/film";
+
+    // Sayfa açıldığında filmleri getir
+    window.onload = loadMovies;
+
+    // GET - Filmleri listele
+    function loadMovies(){
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById("list");
+                list.innerHTML = "";
+                if(data.length === 0){
+                    list.innerHTML = "<p>Henüz film eklenmemiş.</p>";
+                    return;
+                }
+                data.forEach(movie => {
+                    list.innerHTML += `
+                        <div class="movie">
+                            <span><b>${movie.title}</b> | ${movie.director} | ${movie.year} | ${movie.genre}</span>
+                            <button onclick="deleteMovie('${movie.id}')">Sil</button>
+                        </div>
+                    `;
+                });
+            })
+            .catch(err => console.error("Listeleme hatası:", err));
+    }
+
+    // POST - Film ekle
+    function addMovie(){
+        const title = document.getElementById("title").value.trim();
+        const director = document.getElementById("director").value.trim();
+        const year = document.getElementById("year").value.trim();
+        const genre = document.getElementById("genre").value;
+
+        if(!title || !director || !year || !genre){
+            alert("Lütfen tüm alanları doldurun!");
+            return;
+        }
+
+        fetch(apiUrl, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, director, year, genre})
+        })
+        .then(res => res.json())
+        .then(() => {
+            document.getElementById("title").value = "";
+            document.getElementById("director").value = "";
+            document.getElementById("year").value = "";
+            document.getElementById("genre").value = "";
+            loadMovies();
+        })
+        .catch(err => console.error("Ekleme hatası:", err));
+    }
+
+    // DELETE - Film sil
+    function deleteMovie(id){
+        fetch(`${apiUrl}/${id}`, { method: "DELETE" })
+            .then(() => loadMovies())
+            .catch(err => console.error("Silme hatası:", err));
+    }
+</script>
+</body>
+</html>
